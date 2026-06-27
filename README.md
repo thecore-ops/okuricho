@@ -4,6 +4,10 @@
 
 誰でも自由に利用・改変できるMIT Licenseで公開しています。
 
+## 公開版
+
+https://thecore-ops.github.io/okuricho/
+
 ## 使い方
 
 `index.html` をブラウザで開くか、このフォルダでローカルサーバーを起動します。
