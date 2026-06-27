@@ -1,0 +1,17 @@
+{
+  "name": "おくり帖",
+  "short_name": "おくり帖",
+  "description": "いただきものと、お返しの予定をやさしく管理",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8f6f1",
+  "theme_color": "#28493e",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

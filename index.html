@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#28493e" />
+    <meta
+      name="description"
+      content="いただいた気持ちと、お返しの予定をやさしく管理する個人用アプリ"
+    />
+    <title>おくり帖 — いただきものとお返しの記録</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#home" aria-label="おくり帖 ホーム">
+          <span class="brand-mark">結</span>
+          <span>
+            <strong>おくり帖</strong>
+            <small>気持ちを、忘れない。</small>
+          </span>
+        </a>
+
+        <nav class="nav" aria-label="メインメニュー">
+          <button class="nav-item active" data-view="home">
+            <span class="nav-icon">⌂</span><span>ホーム</span>
+          </button>
+          <button class="nav-item" data-view="gifts">
+            <span class="nav-icon">◇</span><span>いただきもの</span>
+            <span class="nav-count" id="giftCount">0</span>
+          </button>
+          <button class="nav-item" data-view="sent">
+            <span class="nav-icon">↗</span><span>贈ったもの</span>
+            <span class="nav-count" id="sentCount">0</span>
+          </button>
+          <button class="nav-item" data-view="returns">
+            <span class="nav-icon">✓</span><span>お返し待ち</span>
+            <span class="nav-count accent" id="returnCount">0</span>
+          </button>
+          <button class="nav-item" data-view="people">
+            <span class="nav-icon">♧</span><span>お付き合い</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <button class="nav-item" data-view="settings">
+            <span class="nav-icon">⚙</span><span>設定</span>
+          </button>
+          <div class="privacy-note">
+            <span>●</span>
+            <p><strong>この端末に保存中</strong><br />クラウド同期は接続準備中です</p>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" id="todayLabel"></p>
+            <h1 id="pageTitle">おかえりなさい</h1>
+          </div>
+          <div class="top-actions">
+            <button class="icon-button notification-button" id="notificationButton" aria-label="通知">
+              ♢<span class="notification-dot" id="notificationDot"></span>
+            </button>
+            <button class="primary-button" id="openAddButton">
+              <span>＋</span> やりとりを記録
+            </button>
+          </div>
+        </header>
+
+        <section class="view active" id="view-home">
+          <div class="welcome-card">
+            <div>
+              <span class="season-badge">初夏のごあいさつ</span>
+              <h2>もらった気持ちを、<br />次の「ありがとう」へ。</h2>
+              <p>もらったものも、贈ったものも。記録しておけば次の気遣いをそっとお知らせします。</p>
+              <button class="text-button" id="welcomeAddButton">今すぐ記録する <span>→</span></button>
+            </div>
+            <div class="welcome-visual" aria-hidden="true">
+              <div class="sun"></div>
+              <div class="gift-box"><span></span></div>
+              <div class="leaf leaf-one"></div>
+              <div class="leaf leaf-two"></div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card">
+              <div class="stat-icon sage">◇</div>
+              <div>
+                <p>いただいた記録</p>
+                <strong id="totalGiftStat">0<small>件</small></strong>
+              </div>
+              <span class="stat-sub" id="monthGiftStat">今月 0件</span>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon coral">↗</div>
+              <div>
+                <p>贈った記録</p>
+                <strong id="sentStat">0<small>件</small></strong>
+              </div>
+              <span class="stat-sub" id="returnSentStat">お返し 0件</span>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon gold">◯</div>
+              <div>
+                <p>お返し待ち</p>
+                <strong id="pendingStat">0<small>件</small></strong>
+              </div>
+              <span class="stat-sub urgent" id="urgentStat">期限間近 0件</span>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon sage">♧</div>
+              <div>
+                <p>今年のお付き合い</p>
+                <strong id="peopleStat">0<small>人</small></strong>
+              </div>
+              <span class="stat-sub" id="returnedStat">お返し済み 0件</span>
+            </article>
+          </div>
+
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">TO DO</p>
+                  <h2>そろそろ、お返しの準備を</h2>
+                </div>
+                <button class="text-button" data-go="returns">すべて見る →</button>
+              </div>
+              <div id="upcomingList" class="upcoming-list"></div>
+            </section>
+
+            <section class="panel season-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">SEASON</p>
+                  <h2>これからの贈りもの</h2>
+                </div>
+              </div>
+              <div id="seasonList" class="season-list"></div>
+              <button class="secondary-button full" id="seasonAddButton">季節の予定を記録する</button>
+            </section>
+          </div>
+
+          <section class="panel recent-panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">RECENT</p>
+                <h2>最近の記録</h2>
+              </div>
+              <button class="text-button" data-go="timeline">すべて見る →</button>
+            </div>
+            <div id="recentList"></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-gifts">
+          <div class="section-intro">
+            <div>
+              <p class="eyebrow">RECORDS</p>
+              <h2>いただきもの</h2>
+              <p>お祝い、季節のご挨拶、ちょっとした贈りものまで。</p>
+            </div>
+            <div class="filters">
+              <label class="search-box">⌕<input id="giftSearch" type="search" placeholder="名前・品物で検索" /></label>
+              <select id="giftFilter" aria-label="種類で絞り込み">
+                <option value="all">すべての種類</option>
+                <option value="結婚祝い">結婚祝い</option>
+                <option value="出産祝い">出産祝い</option>
+                <option value="お歳暮">お歳暮</option>
+                <option value="お中元">お中元</option>
+                <option value="お盆">お盆</option>
+                <option value="香典">香典</option>
+                <option value="その他">その他</option>
+              </select>
+            </div>
+          </div>
+          <div class="panel record-panel">
+            <div id="giftTable"></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-sent">
+          <div class="section-intro">
+            <div>
+              <p class="eyebrow">SENT GIFTS</p>
+              <h2>贈ったもの</h2>
+              <p>お返しも、自分から贈ったものも、いつ・誰に・何を贈ったか残せます。</p>
+            </div>
+            <div class="filters">
+              <label class="search-box">⌕<input id="sentSearch" type="search" placeholder="名前・品物で検索" /></label>
+              <select id="sentFilter" aria-label="贈った理由で絞り込み">
+                <option value="all">すべて</option>
+                <option value="return">お返し</option>
+                <option value="original">自分から</option>
+                <option value="seasonal">季節の贈りもの</option>
+              </select>
+            </div>
+          </div>
+          <div class="panel record-panel">
+            <div id="sentTable"></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-timeline">
+          <div class="section-intro">
+            <div>
+              <p class="eyebrow">ALL HISTORY</p>
+              <h2>すべてのやりとり</h2>
+              <p>いただいたものと贈ったものを、日付順にまとめて確認できます。</p>
+            </div>
+          </div>
+          <div class="panel timeline-panel" id="timelineList"></div>
+        </section>
+
+        <section class="view" id="view-returns">
+          <div class="section-intro">
+            <div>
+              <p class="eyebrow">RETURN GIFTS</p>
+              <h2>お返しを選ぶ</h2>
+              <p>いただいた金額と関係性から、無理のない返礼目安を提案します。</p>
+            </div>
+          </div>
+          <div id="returnCards" class="return-cards"></div>
+        </section>
+
+        <section class="view" id="view-people">
+          <div class="section-intro">
+            <div>
+              <p class="eyebrow">RELATIONSHIPS</p>
+              <h2>お付き合い</h2>
+              <p>人ごとのやりとりを見返して、次の気遣いにつなげます。</p>
+            </div>
+          </div>
+          <div id="peopleGrid" class="people-grid"></div>
+        </section>
+
+        <section class="view" id="view-settings">
+          <div class="section-intro">
+            <div>
+              <p class="eyebrow">SETTINGS</p>
+              <h2>設定</h2>
+              <p>通知のタイミングと、大切な記録のバックアップ。</p>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <section class="panel setting-card cloud-card">
+              <div class="setting-icon">☁</div>
+              <div class="setting-copy">
+                <h3>スマホ・パソコンで同期</h3>
+                <p>ログインして、どの端末からでも同じ記録を使う機能です。利用者ごとに安全に分ける接続準備ができています。</p>
+                <span class="cloud-state">現在：この端末に保存</span>
+              </div>
+              <button class="secondary-button" id="cloudSetupButton">接続方法を見る</button>
+            </section>
+            <section class="panel setting-card">
+              <div class="setting-icon">♢</div>
+              <div class="setting-copy">
+                <h3>リマインド通知</h3>
+                <p>お返し期限が近づいたら、この端末にお知らせします。</p>
+                <label>何日前に知らせる
+                  <select id="reminderDays">
+                    <option value="7">7日前</option>
+                    <option value="14">14日前</option>
+                    <option value="30">30日前</option>
+                  </select>
+                </label>
+              </div>
+              <button class="secondary-button" id="enableNotifications">通知をオンにする</button>
+            </section>
+            <section class="panel setting-card">
+              <div class="setting-icon">⇩</div>
+              <div class="setting-copy">
+                <h3>記録のバックアップ</h3>
+                <p>JSONファイルに書き出して、いつでも戻せます。</p>
+              </div>
+              <div class="button-stack">
+                <button class="secondary-button" id="exportButton">書き出す</button>
+                <label class="secondary-button file-button">読み込む<input id="importInput" type="file" accept=".json" /></label>
+              </div>
+            </section>
+            <section class="panel setting-card danger-card">
+              <div class="setting-icon">↺</div>
+              <div class="setting-copy">
+                <h3>サンプルデータ</h3>
+                <p>最初の状態に戻して、操作を試せます。</p>
+              </div>
+              <button class="secondary-button" id="resetButton">初期状態に戻す</button>
+            </section>
+            <p class="privacy-link"><a href="./PRIVACY.md" target="_blank" rel="noopener">プライバシーについて</a> · <a href="./LICENSE" target="_blank" rel="noopener">MIT License</a></p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="giftDialog">
+      <form id="giftForm" method="dialog">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">NEW RECORD</p>
+            <h2 id="dialogTitle">やりとりを記録</h2>
+          </div>
+          <button type="button" class="close-button" id="closeDialog" aria-label="閉じる">×</button>
+        </div>
+
+        <div class="record-type-switch" role="group" aria-label="記録の種類">
+          <button type="button" class="record-type active" data-record-type="received">↓ いただいた</button>
+          <button type="button" class="record-type" data-record-type="sent">↑ 贈った</button>
+        </div>
+        <input type="hidden" name="direction" value="received" />
+
+        <div class="form-grid">
+          <label><span id="personLabel">どなたから？</span><span>*</span>
+            <input name="person" required placeholder="例：田中 一郎さん" />
+          </label>
+          <label><span id="dateLabel">いただいた日</span><span>*</span>
+            <input name="date" type="date" required />
+          </label>
+          <label>どんな機会？<span>*</span>
+            <select name="occasion" required>
+              <option value="結婚祝い">結婚祝い</option>
+              <option value="出産祝い">出産祝い</option>
+              <option value="お歳暮">お歳暮</option>
+              <option value="お中元">お中元</option>
+              <option value="お盆">お盆</option>
+              <option value="香典">香典</option>
+              <option value="誕生日">誕生日</option>
+              <option value="手土産">手土産</option>
+              <option value="その他">その他</option>
+            </select>
+          </label>
+          <label>ご関係
+            <select name="relationship">
+              <option value="親族">親族</option>
+              <option value="友人">友人</option>
+              <option value="職場">職場</option>
+              <option value="取引先">取引先</option>
+              <option value="ご近所">ご近所</option>
+              <option value="その他">その他</option>
+            </select>
+          </label>
+          <label class="full-field"><span id="itemLabel">いただいたもの</span><span>*</span>
+            <input name="item" required placeholder="例：ご祝儀、ハム詰め合わせ" />
+          </label>
+          <label>金額・推定価格
+            <div class="currency-input"><span>¥</span><input name="amount" type="number" min="0" step="100" placeholder="30,000" /></div>
+          </label>
+          <label class="received-only">お返し
+            <select name="returnNeeded">
+              <option value="true">必要</option>
+              <option value="false">不要</option>
+              <option value="later">あとで決める</option>
+            </select>
+          </label>
+          <label class="received-only">お返しの目安日
+            <input name="dueDate" type="date" />
+            <small>機会に合わせて自動入力します</small>
+          </label>
+          <label class="received-only">お返しの好み
+            <select name="preference">
+              <option value="お菓子">お菓子・スイーツ</option>
+              <option value="グルメ">グルメ・食品</option>
+              <option value="日用品">日用品・タオル</option>
+              <option value="カタログギフト">カタログギフト</option>
+              <option value="お酒">お酒</option>
+              <option value="おまかせ">おまかせ</option>
+            </select>
+          </label>
+          <label class="sent-only" hidden>贈った理由
+            <select name="sentKind">
+              <option value="return">いただきものへのお返し</option>
+              <option value="original">自分から贈ったもの</option>
+              <option value="seasonal">お歳暮・お中元など</option>
+            </select>
+          </label>
+          <label class="sent-only" hidden>どの記録へのお返し？
+            <select name="linkedGiftId" id="linkedGiftSelect">
+              <option value="">紐づけない</option>
+            </select>
+            <small>紐づけると元の記録がお返し済みになります</small>
+          </label>
+          <label class="sent-only" hidden>送り方
+            <select name="deliveryMethod">
+              <option value="手渡し">手渡し</option>
+              <option value="配送">配送</option>
+              <option value="オンライン">オンライン</option>
+              <option value="その他">その他</option>
+            </select>
+          </label>
+          <label class="full-field">住所（任意）
+            <input name="address" placeholder="贈りものを送るときだけ使います" />
+          </label>
+          <label class="full-field">メモ
+            <textarea name="memo" rows="3" placeholder="好み、のし、いただいた時のことなど"></textarea>
+          </label>
+        </div>
+
+        <div class="dialog-footer">
+          <p>現在はこの端末内に保存されます</p>
+          <div>
+            <button type="button" class="secondary-button" id="cancelDialog">キャンセル</button>
+            <button type="submit" class="primary-button">記録する</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
