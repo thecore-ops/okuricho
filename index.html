@@ -424,11 +424,15 @@
         </div>
         <div class="auth-content">
           <div class="auth-mark">☁</div>
-          <p>メールへ届くログインリンクを開くだけ。パスワードは必要ありません。</p>
+          <p>メールへ届くログインリンクを開きます。パスワードは必要ありません。</p>
           <label>メールアドレス
             <input name="email" type="email" required autocomplete="email" placeholder="you@example.com" />
           </label>
-          <button type="submit" class="primary-button">ログインリンクを送る</button>
+          <button type="submit" class="primary-button" id="authSubmitButton">ログインメールを送る</button>
+          <div class="auth-help">
+            <strong>スマホでの進み方</strong>
+            <span>メール内の「Sign in」→「アプリで開く」を押してください。おくり帖へ戻ると「ログイン完了」と表示されます。</span>
+          </div>
           <small>初回ログイン時、この端末の記録をクラウドへ安全に移行します。</small>
         </div>
       </form>

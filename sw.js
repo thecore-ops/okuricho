@@ -1,4 +1,4 @@
-const CACHE = "okuricho-v6";
+const CACHE = "okuricho-v7";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./cloud-config.js", "./manifest.webmanifest", "./icon.svg", "./PRIVACY.md", "./CLOUD_SETUP.md"];
 
 self.addEventListener("install", event => {

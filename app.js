@@ -400,11 +400,33 @@ async function initializeCloud() {
     return;
   }
 
-  cloud.client = window.supabase.createClient(config.url, config.publishableKey);
+  const authReturnUrl = location.href;
+  cloud.client = window.supabase.createClient(config.url, config.publishableKey, {
+    auth: {
+      flowType: "implicit",
+      detectSessionInUrl: true,
+      persistSession: true
+    }
+  });
   const { data: { session } } = await cloud.client.auth.getSession();
   await applyCloudSession(session);
-  cloud.client.auth.onAuthStateChange((_event, nextSession) => {
-    setTimeout(() => applyCloudSession(nextSession), 0);
+  if (session && /access_token=|code=/.test(authReturnUrl)) {
+    switchView("settings");
+    showToast("ログイン完了。クラウド同期を開始しました");
+  }
+  if (/error_description=/.test(authReturnUrl)) {
+    switchView("settings");
+    showToast("ログインリンクの期限が切れています。もう一度メールを送ってください");
+  }
+  cloud.client.auth.onAuthStateChange((event, nextSession) => {
+    const wasLoggedIn = Boolean(cloud.user);
+    setTimeout(async () => {
+      await applyCloudSession(nextSession);
+      if (event === "SIGNED_IN" && !wasLoggedIn) {
+        switchView("settings");
+        showToast("ログイン完了。クラウド同期を開始しました");
+      }
+    }, 0);
   });
 }
 
@@ -838,29 +860,26 @@ document.getElementById("closeAuthDialog").addEventListener("click", () => {
 document.getElementById("authForm").addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget;
-  const button = form.querySelector('button[type="submit"]');
+  const button = document.getElementById("authSubmitButton");
   const email = String(new FormData(form).get("email")).trim();
-  const redirectTo = location.protocol === "file:"
-    ? "https://thecore-ops.github.io/okuricho/"
-    : `${location.origin}${location.pathname}`;
 
   button.disabled = true;
   button.textContent = "送信中…";
   const { error } = await cloud.client.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: redirectTo }
+    options: { emailRedirectTo: "https://thecore-ops.github.io/okuricho/" }
   });
   button.disabled = false;
-  button.textContent = "ログインリンクを送る";
+  button.textContent = "ログインメールを送る";
 
   if (error) {
     console.error("Login link failed", error);
-    showToast("ログインリンクを送れませんでした。少し待ってお試しください");
+    showToast("ログインメールを送れませんでした。少し待ってお試しください");
     return;
   }
   form.reset();
   document.getElementById("authDialog").close();
-  showToast("メールを送りました。届いたリンクを開いてください");
+  showToast("メールを送りました。「Sign in」→「アプリで開く」と進んでください");
 });
 
 document.getElementById("cloudLogoutButton").addEventListener("click", async () => {

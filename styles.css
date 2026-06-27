@@ -395,6 +395,8 @@ button { color: inherit; }
 .auth-content input { width: 100%; padding: 12px; border: 1px solid #dfe2de; border-radius: 9px; outline: none; }
 .auth-content input:focus { border-color: var(--green-2); box-shadow: 0 0 0 3px rgba(63,102,88,.09); }
 .auth-content small { color: var(--muted); font-size: 9px; }
+.auth-help { padding: 11px 12px; display: grid; gap: 3px; border-radius: 10px; background: #f1f5f2; color: var(--muted); text-align: left; font-size: 10px; line-height: 1.6; }
+.auth-help strong { color: var(--green); }
 
 .empty-state { padding: 45px 20px; color: var(--muted); text-align: center; }
 .empty-state span { display: block; margin-bottom: 8px; font-size: 30px; }
