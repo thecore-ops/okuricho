@@ -51,7 +51,7 @@
           </button>
           <div class="privacy-note">
             <span>●</span>
-            <p><strong>この端末に保存中</strong><br />クラウド同期は接続準備中です</p>
+            <p><strong id="sidebarSaveTitle">この端末に保存中</strong><br /><span id="sidebarSaveText">ログインすると端末間で同期</span></p>
           </div>
         </div>
       </aside>
@@ -253,10 +253,13 @@
               <div class="setting-icon">☁</div>
               <div class="setting-copy">
                 <h3>スマホ・パソコンで同期</h3>
-                <p>ログインして、どの端末からでも同じ記録を使う機能です。利用者ごとに安全に分ける接続準備ができています。</p>
-                <span class="cloud-state">現在：この端末に保存</span>
+                <p id="cloudDescription">メールでログインすると、どの端末からでも同じ記録を使えます。</p>
+                <span class="cloud-state" id="cloudState">現在：この端末に保存</span>
               </div>
-              <button class="secondary-button" id="cloudSetupButton">接続方法を見る</button>
+              <div class="button-stack">
+                <button class="secondary-button" id="cloudSetupButton">ログインして同期</button>
+                <button class="secondary-button" id="cloudLogoutButton" hidden>ログアウト</button>
+              </div>
             </section>
             <section class="panel setting-card">
               <div class="setting-icon">♢</div>
@@ -401,7 +404,7 @@
         </div>
 
         <div class="dialog-footer">
-          <p>現在はこの端末内に保存されます</p>
+          <p>ログイン中はクラウドにも自動保存されます</p>
           <div>
             <button type="button" class="secondary-button" id="cancelDialog">キャンセル</button>
             <button type="submit" class="primary-button">記録する</button>
@@ -410,7 +413,30 @@
       </form>
     </dialog>
 
+    <dialog id="authDialog" class="auth-dialog">
+      <form id="authForm" method="dialog">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">CLOUD SYNC</p>
+            <h2>スマホ・パソコンで同期</h2>
+          </div>
+          <button type="button" class="close-button" id="closeAuthDialog" aria-label="閉じる">×</button>
+        </div>
+        <div class="auth-content">
+          <div class="auth-mark">☁</div>
+          <p>メールへ届くログインリンクを開くだけ。パスワードは必要ありません。</p>
+          <label>メールアドレス
+            <input name="email" type="email" required autocomplete="email" placeholder="you@example.com" />
+          </label>
+          <button type="submit" class="primary-button">ログインリンクを送る</button>
+          <small>初回ログイン時、この端末の記録をクラウドへ安全に移行します。</small>
+        </div>
+      </form>
+    </dialog>
+
     <div class="toast" id="toast" role="status"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./cloud-config.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

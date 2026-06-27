@@ -1,10 +1,35 @@
-const CACHE = "okuricho-v4";
-const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./PRIVACY.md", "./CLOUD_SETUP.md"];
+const CACHE = "okuricho-v6";
+const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./cloud-config.js", "./manifest.webmanifest", "./icon.svg", "./PRIVACY.md", "./CLOUD_SETUP.md"];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener("fetch", event => {
-  event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache => cache.put("./index.html", copy));
+          return response;
+        })
+        .catch(() => caches.match("./index.html", { cacheName: CACHE }))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.open(CACHE)
+      .then(cache => cache.match(event.request))
+      .then(cached => cached || fetch(event.request))
+  );
 });

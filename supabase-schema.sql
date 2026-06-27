@@ -23,6 +23,14 @@ create table if not exists public.gift_records (
 
 alter table public.gift_records enable row level security;
 
+grant select, insert, update, delete
+on table public.gift_records
+to authenticated;
+
+revoke all
+on table public.gift_records
+from anon;
+
 create policy "Users can view their own gift records"
 on public.gift_records for select
 to authenticated

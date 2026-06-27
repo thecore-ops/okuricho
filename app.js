@@ -109,9 +109,17 @@ const sampleSent = [
   }
 ];
 
+let hasSavedLocalRecords = localStorage.getItem(RECEIVED_KEY) !== null || localStorage.getItem(SENT_KEY) !== null;
 let received = loadReceived();
 let sent = loadArray(SENT_KEY, sampleSent);
 let settings = loadSettings();
+const cloud = {
+  client: null,
+  user: null,
+  ready: false,
+  applying: false,
+  saveTimer: null
+};
 
 function loadArray(key, fallback) {
   try {
@@ -138,10 +146,12 @@ function loadSettings() {
   }
 }
 
-function persist() {
+function persist({ sync = true } = {}) {
   localStorage.setItem(RECEIVED_KEY, JSON.stringify(received));
   localStorage.setItem(SENT_KEY, JSON.stringify(sent));
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  hasSavedLocalRecords = true;
+  if (sync) scheduleCloudSave();
 }
 
 function formatDate(value, options = {}) {
@@ -214,6 +224,188 @@ function allRecords() {
     ...received.map(record => ({ ...record, direction: "received" })),
     ...sent.map(record => ({ ...record, direction: "sent" }))
   ].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function toCloudRecord(record, direction) {
+  return {
+    id: record.id,
+    user_id: cloud.user.id,
+    direction,
+    person: record.person,
+    record_date: record.date,
+    occasion: record.occasion,
+    relationship: record.relationship || null,
+    item: record.item,
+    amount: Number(record.amount || 0),
+    return_needed: direction === "received" ? record.returnNeeded : null,
+    due_date: direction === "received" && record.dueDate ? record.dueDate : null,
+    preference: direction === "received" ? record.preference : null,
+    returned: direction === "received" ? Boolean(record.returned) : false,
+    sent_kind: direction === "sent" ? record.sentKind : null,
+    linked_record_id: direction === "sent" && record.linkedGiftId ? record.linkedGiftId : null,
+    delivery_method: direction === "sent" ? record.deliveryMethod : null,
+    address: record.address || null,
+    memo: record.memo || null,
+    updated_at: new Date().toISOString()
+  };
+}
+
+function fromCloudRecord(record) {
+  const common = {
+    id: record.id,
+    person: record.person,
+    date: record.record_date,
+    occasion: record.occasion,
+    relationship: record.relationship || "その他",
+    item: record.item,
+    amount: Number(record.amount || 0),
+    address: record.address || "",
+    memo: record.memo || ""
+  };
+  if (record.direction === "received") {
+    return {
+      ...common,
+      returnNeeded: record.return_needed || "false",
+      dueDate: record.due_date || "",
+      preference: record.preference || "おまかせ",
+      returned: Boolean(record.returned)
+    };
+  }
+  return {
+    ...common,
+    sentKind: record.sent_kind || "original",
+    linkedGiftId: record.linked_record_id || "",
+    deliveryMethod: record.delivery_method || "その他"
+  };
+}
+
+function setCloudStatus(message, connected = false) {
+  const state = document.getElementById("cloudState");
+  const description = document.getElementById("cloudDescription");
+  const loginButton = document.getElementById("cloudSetupButton");
+  const logoutButton = document.getElementById("cloudLogoutButton");
+  const sidebarTitle = document.getElementById("sidebarSaveTitle");
+  const sidebarText = document.getElementById("sidebarSaveText");
+  if (state) state.textContent = message;
+  if (description) {
+    description.textContent = connected
+      ? `${cloud.user.email} で同期しています。`
+      : "メールでログインすると、どの端末からでも同じ記録を使えます。";
+  }
+  if (loginButton) {
+    loginButton.hidden = connected;
+    loginButton.textContent = "ログインして同期";
+  }
+  if (logoutButton) logoutButton.hidden = !connected;
+  if (sidebarTitle) sidebarTitle.textContent = connected ? "クラウド同期中" : "この端末に保存中";
+  if (sidebarText) sidebarText.textContent = connected ? "スマホ・PCで共有できます" : "ログインすると端末間で同期";
+}
+
+function scheduleCloudSave() {
+  if (!cloud.ready || !cloud.user || cloud.applying) return;
+  clearTimeout(cloud.saveTimer);
+  setCloudStatus("同期中…", true);
+  cloud.saveTimer = setTimeout(() => saveAllToCloud(), 500);
+}
+
+async function saveAllToCloud() {
+  if (!cloud.client || !cloud.user) return;
+  const receivedRows = received.map(record => toCloudRecord(record, "received"));
+  const sentRows = sent.map(record => toCloudRecord(record, "sent"));
+
+  try {
+    if (receivedRows.length) {
+      const { error } = await cloud.client.from("gift_records").upsert(receivedRows);
+      if (error) throw error;
+    }
+    if (sentRows.length) {
+      const { error } = await cloud.client.from("gift_records").upsert(sentRows);
+      if (error) throw error;
+    }
+
+    const { data: remoteRows, error: readError } = await cloud.client
+      .from("gift_records")
+      .select("id,direction");
+    if (readError) throw readError;
+
+    const localIds = new Set([...received, ...sent].map(record => record.id));
+    const staleSent = remoteRows.filter(row => row.direction === "sent" && !localIds.has(row.id)).map(row => row.id);
+    const staleReceived = remoteRows.filter(row => row.direction === "received" && !localIds.has(row.id)).map(row => row.id);
+    if (staleSent.length) {
+      const { error } = await cloud.client.from("gift_records").delete().in("id", staleSent);
+      if (error) throw error;
+    }
+    if (staleReceived.length) {
+      const { error } = await cloud.client.from("gift_records").delete().in("id", staleReceived);
+      if (error) throw error;
+    }
+    setCloudStatus("同期済み", true);
+  } catch (error) {
+    console.error("Cloud sync failed", error);
+    setCloudStatus("同期できませんでした", true);
+    showToast("クラウド同期に失敗しました。通信状態を確認してください");
+  }
+}
+
+async function applyCloudSession(session) {
+  cloud.user = session?.user || null;
+  cloud.ready = false;
+
+  if (!cloud.user) {
+    setCloudStatus("現在：この端末に保存", false);
+    return;
+  }
+
+  setCloudStatus("クラウドを確認中…", true);
+  const { data, error } = await cloud.client
+    .from("gift_records")
+    .select("*")
+    .order("record_date", { ascending: false });
+
+  if (error) {
+    console.error("Cloud load failed", error);
+    setCloudStatus("同期できませんでした", true);
+    return;
+  }
+
+  if (data.length) {
+    cloud.applying = true;
+    received = data.filter(record => record.direction === "received").map(fromCloudRecord);
+    sent = data.filter(record => record.direction === "sent").map(fromCloudRecord);
+    persist({ sync: false });
+    renderAll();
+    cloud.applying = false;
+  }
+
+  cloud.ready = true;
+  if (!data.length && hasSavedLocalRecords) {
+    await saveAllToCloud();
+  } else if (!data.length) {
+    cloud.applying = true;
+    received = [];
+    sent = [];
+    persist({ sync: false });
+    renderAll();
+    cloud.applying = false;
+    setCloudStatus("同期済み", true);
+  } else {
+    setCloudStatus("同期済み", true);
+  }
+}
+
+async function initializeCloud() {
+  const config = window.OKURICHO_CLOUD;
+  if (!config || !window.supabase?.createClient) {
+    setCloudStatus("クラウドを利用できません", false);
+    return;
+  }
+
+  cloud.client = window.supabase.createClient(config.url, config.publishableKey);
+  const { data: { session } } = await cloud.client.auth.getSession();
+  await applyCloudSession(session);
+  cloud.client.auth.onAuthStateChange((_event, nextSession) => {
+    setTimeout(() => applyCloudSession(nextSession), 0);
+  });
 }
 
 function renderAll() {
@@ -632,8 +824,64 @@ document.getElementById("notificationButton").addEventListener("click", () => {
 });
 
 document.getElementById("cloudSetupButton").addEventListener("click", () => {
-  showToast("クラウド接続には専用プロジェクトの設定が必要です");
-  window.open("./CLOUD_SETUP.md", "_blank", "noopener");
+  if (!cloud.client) {
+    showToast("通信の準備ができませんでした。ページを再読み込みしてください");
+    return;
+  }
+  document.getElementById("authDialog").showModal();
+});
+
+document.getElementById("closeAuthDialog").addEventListener("click", () => {
+  document.getElementById("authDialog").close();
+});
+
+document.getElementById("authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const email = String(new FormData(form).get("email")).trim();
+  const redirectTo = location.protocol === "file:"
+    ? "https://thecore-ops.github.io/okuricho/"
+    : `${location.origin}${location.pathname}`;
+
+  button.disabled = true;
+  button.textContent = "送信中…";
+  const { error } = await cloud.client.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: redirectTo }
+  });
+  button.disabled = false;
+  button.textContent = "ログインリンクを送る";
+
+  if (error) {
+    console.error("Login link failed", error);
+    showToast("ログインリンクを送れませんでした。少し待ってお試しください");
+    return;
+  }
+  form.reset();
+  document.getElementById("authDialog").close();
+  showToast("メールを送りました。届いたリンクを開いてください");
+});
+
+document.getElementById("cloudLogoutButton").addEventListener("click", async () => {
+  const { error } = await cloud.client.auth.signOut();
+  if (error) {
+    showToast("ログアウトできませんでした");
+    return;
+  }
+  received = [];
+  sent = [];
+  localStorage.removeItem(RECEIVED_KEY);
+  localStorage.removeItem(SENT_KEY);
+  hasSavedLocalRecords = false;
+  renderAll();
+  showToast("ログアウトしました。再ログインすると記録を復元できます");
+});
+
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !cloud.client || !cloud.user || !cloud.ready) return;
+  const { data: { session } } = await cloud.client.auth.getSession();
+  await applyCloudSession(session);
 });
 
 document.getElementById("exportButton").addEventListener("click", () => {
@@ -683,6 +931,10 @@ document.getElementById("todayLabel").textContent = new Intl.DateTimeFormat("ja-
 const initialView = location.hash.replace("#", "");
 if (["home", "gifts", "sent", "returns", "timeline", "people", "settings"].includes(initialView)) switchView(initialView);
 renderAll();
+initializeCloud().catch(error => {
+  console.error("Cloud initialization failed", error);
+  setCloudStatus("クラウドを利用できません", false);
+});
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
