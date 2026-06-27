@@ -874,7 +874,14 @@ document.getElementById("authForm").addEventListener("submit", async event => {
 
   if (error) {
     console.error("Login link failed", error);
-    showToast("ログインメールを送れませんでした。少し待ってお試しください");
+    const message = String(error.message || "").toLowerCase();
+    if (error.status === 429 || message.includes("rate limit")) {
+      showToast("メール送信の上限に達しました。1時間ほど待つか、運営者へご連絡ください");
+    } else if (message.includes("not authorized") || message.includes("not allowed")) {
+      showToast("このメールは現在送信対象外です。運営者のメール設定が必要です");
+    } else {
+      showToast("ログインメールを送れませんでした。運営者のメール設定を確認してください");
+    }
     return;
   }
   form.reset();
